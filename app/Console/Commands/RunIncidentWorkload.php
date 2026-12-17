@@ -7,7 +7,6 @@ use App\Models\Account;
 use App\Models\Profile;
 use App\Support\WorkloadTracker;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 /**
@@ -27,7 +26,6 @@ class RunIncidentWorkload extends Command
     public function handle(): int
     {
         // Clean slate. This is a local test tool: it wipes the sim profiles, queues and locks.
-        DB::table('refresh_attempts')->delete();
         Profile::where('source', 'sim')->delete();
         Redis::connection()->flushdb();
         Redis::connection('cache')->flushdb();

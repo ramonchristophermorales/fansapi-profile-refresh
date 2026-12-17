@@ -30,7 +30,7 @@ class RefreshProfile implements ShouldBeUnique, ShouldQueue
     /** Limit for unexpected exceptions (database down, a bug). Upstream failures are counted below. */
     public int $maxExceptions = 3;
 
-    /** Lock lifetime: longer than the whole retry window. */
+    /** Lock lifetime: longer than the job can live. */
     public int $uniqueFor;
 
     /** Stays the same across retries and redeliveries, so logs can follow one job. */
@@ -42,7 +42,7 @@ class RefreshProfile implements ShouldBeUnique, ShouldQueue
         public string $username,
     ) {
         $this->traceId = (string) Str::uuid();
-        $this->uniqueFor = config('refresh.retry_window') + 300;
+        $this->uniqueFor = config('refresh.max_queue_age') + 300;
     }
 
     public function uniqueId(): string
@@ -50,10 +50,14 @@ class RefreshProfile implements ShouldBeUnique, ShouldQueue
         return (string) $this->profileId;
     }
 
-    /** Releases (cooldown, busy slot) use up queue attempts, so the job is bounded by time instead. */
+    /**
+     * Releases (cooldown, busy slot) use up queue attempts, so the job is bounded by time instead.
+     * This is measured from dispatch, so it is deliberately long: waiting in a backlog is not failing.
+     * The retry window for failures starts at the first request (see handleFailure).
+     */
     public function retryUntil(): \DateTimeInterface
     {
-        return now()->addSeconds(config('refresh.retry_window'));
+        return now()->addSeconds(config('refresh.max_queue_age'));
     }
 
     /** @return list<int> */
@@ -114,10 +118,12 @@ class RefreshProfile implements ShouldBeUnique, ShouldQueue
             ? $throttle->rateLimited($this->accountId, $e->retryAfter)
             : null;
 
-        $attempts = DB::table('refresh_attempts')->where('job_id', $this->traceId)->count();
+        $history = DB::table('refresh_attempts')->where('job_id', $this->traceId);
+        $attempts = $history->count();
+        $expired = now()->subSeconds(config('refresh.retry_window'))->gt($history->min('created_at'));
         $retryable = in_array($e->kind, [FailureKind::RateLimited, FailureKind::Transient], true);
 
-        if (! $retryable || $attempts >= config('refresh.max_http_attempts')) {
+        if (! $retryable || $expired || $attempts >= config('refresh.max_http_attempts')) {
             $this->log('refresh_failed', ['outcome' => $e->kind->value, 'http_status' => $e->httpStatus, 'duration_ms' => $durationMs, 'error' => $e->getMessage(), 'http_attempts' => $attempts]);
             $this->fail($e);
 

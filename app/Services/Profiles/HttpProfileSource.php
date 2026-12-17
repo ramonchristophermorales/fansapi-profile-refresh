@@ -52,13 +52,13 @@ abstract class HttpProfileSource implements ProfileSource
             return;
         }
 
-        // A bot challenge means "slow down", not "this profile is gone".
-        if ($status === 429 || $response->header('X-Fetch-Error') === 'challenge') {
+        // 401/403 and bot challenges mean we are being blocked: slow down. It does not mean the profile is gone.
+        if (in_array($status, [401, 403, 429], true)) {
             $retryAfter = $response->header('Retry-After');
 
             throw new UpstreamException(
                 FailureKind::RateLimited,
-                $status === 429 ? 'rate limited' : 'bot challenge',
+                $status === 429 ? 'rate limited' : 'blocked or challenged',
                 $status,
                 ctype_digit($retryAfter) ? (int) $retryAfter : null,
             );

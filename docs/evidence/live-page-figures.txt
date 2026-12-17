@@ -1,0 +1,3 @@
+Figures shown on the public page, seen in headless Chrome on the host during planning (2026-12-18):
+profile header: 723 209 40 617.3K
+tabs: 184 posts 932 Media 3 Streams

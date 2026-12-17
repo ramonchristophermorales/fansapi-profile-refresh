@@ -18,7 +18,7 @@ A `browser` service loads the public page logged out and captures the profile JS
 | 7 | Same workload again, crash replay | incident-tester | After metrics saved |
 | 8 | README (incident, results, 15-minute plan, rollout, rollback, scaling), AI.md | main | Every number traces to evidence |
 | 9 | Audit and fixes | submission-reviewer, then main | No missing requirements |
-| 10 | Clean-folder setup test, build zip without `.env`, `vendor`, `.git` | main | Works from the zip |
+| 10 | Clean-folder setup test, build zip without `.env` or `vendor`; `.git` is included so the reproduction can be rerun | main | Works from the zip |
 
 If step 1 is blocked, do not let it use up the budget: continue with step 2 and return to it. If time runs short, cut Scout polish first, then the real worker kill. Never cut steps 1, 2, 4, 5 or the README.
 

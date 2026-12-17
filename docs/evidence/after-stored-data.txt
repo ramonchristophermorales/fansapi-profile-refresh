@@ -7,7 +7,7 @@
  account |   outcome    | http_status | count 
 ---------+--------------+-------------+-------
  busy    | rate_limited |         429 |     9
- busy    | transient    |         500 |     4
+ busy    | transient    |         500 |     3
  busy    | updated      |         200 |    40
  calm    | transient    |         500 |     1
  calm    | updated      |         200 |    10

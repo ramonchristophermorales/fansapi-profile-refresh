@@ -11,8 +11,10 @@ return [
     'connect_timeout' => (int) env('REFRESH_CONNECT_TIMEOUT', 3),
     'max_response_bytes' => 1_000_000,
 
-    // A job stops retrying at whichever limit it reaches first.
+    // A failing job stops at whichever limit it reaches first. The window starts at its first request.
     'retry_window' => (int) env('REFRESH_RETRY_WINDOW', 600),
+    // How long a job may exist at all, including time waiting in the queue.
+    'max_queue_age' => (int) env('REFRESH_MAX_QUEUE_AGE', 86400),
     'max_http_attempts' => (int) env('REFRESH_MAX_HTTP_ATTEMPTS', 6),
 
     // Exponential backoff with jitter.

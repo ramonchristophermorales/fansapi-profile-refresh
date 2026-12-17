@@ -38,6 +38,7 @@ return new class extends Migration
             $table->unsignedInteger('streams_count')->nullable();
             $table->unsignedInteger('medias_count')->nullable();
             $table->bigInteger('likes')->nullable();
+            $table->jsonb('raw_profile')->nullable();
 
             // Ordering: the upstream revision, or our own request sequence.
             $table->unsignedBigInteger('revision')->nullable();

@@ -216,10 +216,11 @@ return [
             'connection' => 'redis',
             'queue' => ['live'],
             'balance' => false,
+            // Match this to the number of browser replicas.
             // Delayed retries become due while the queue is empty; do not oversleep them.
             'sleep' => 0.2,
-            'minProcesses' => 1,
-            'maxProcesses' => 1,
+            'minProcesses' => (int) env('LIVE_WORKERS', 1),
+            'maxProcesses' => (int) env('LIVE_WORKERS', 1),
             'memory' => 128,
             'tries' => 1,
             'timeout' => 60,

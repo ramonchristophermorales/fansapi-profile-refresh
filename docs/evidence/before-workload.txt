@@ -1,9 +1,9 @@
-$ php artisan workload:incident   (broken handler, 4 workers)
+$ php artisan workload:incident   (broken handler, same worker settings as the after run)
 busy=40 calm=10 limit=8s finished=50/50
 +---------+------+-------------+---------+----------+-------------------------+-------------+----------+------------+
 | account | jobs | reported ok | correct | attempts | attempts/correct        | oldest wait | stored 0 | stored old |
 +---------+------+-------------+---------+----------+-------------------------+-------------+----------+------------+
-| busy    | 40   | 40          | 0       | 40       | undefined (0 successes) | 5.1s        | 40       | 0          |
-| calm    | 10   | 10          | 0       | 10       | undefined (0 successes) | 5.5s        | 10       | 0          |
-| total   | 50   | 50          | 0       | 50       | undefined (0 successes) | 5.5s        | 50       | 0          |
+| busy    | 40   | 40          | 0       | 40       | undefined (0 successes) | 2.4s        | 40       | 0          |
+| calm    | 10   | 10          | 0       | 10       | undefined (0 successes) | 3.0s        | 10       | 0          |
+| total   | 50   | 50          | 0       | 50       | undefined (0 successes) | 3.0s        | 50       | 0          |
 +---------+------+-------------+---------+----------+-------------------------+-------------+----------+------------+

@@ -11,10 +11,13 @@ class Profile extends Model
 
     protected $guarded = [];
 
+    protected $hidden = ['raw_profile'];
+
     protected function casts(): array
     {
         return [
             'likes' => 'integer',
+            'raw_profile' => 'array',
             'revision' => 'integer',
             'is_verified' => 'boolean',
             'join_date' => 'datetime',

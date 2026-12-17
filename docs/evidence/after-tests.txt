@@ -1,9 +1,9 @@
 
    PASS  Tests\Feature\ConcurrentWriteTest
-  ✓ parallel writers never move a profile backwards                      2.71s  
+  ✓ parallel writers never move a profile backwards                      2.69s  
 
    PASS  Tests\Feature\IncidentReproductionTest
-  ✓ new response format stores the nested likes                          0.14s  
+  ✓ new response format stores the nested likes                          0.18s  
   ✓ http 429 keeps data and is not a success                             0.06s  
   ✓ http 500 with empty body keeps data and is not a success             0.05s  
 
@@ -11,40 +11,44 @@
   ✓ accepts with data set "old format"                                   0.05s  
   ✓ accepts with data set "new format"                                   0.04s  
   ✓ accepts with data set "explicit zero"                                0.04s  
-  ✓ accepts with data set "both, agreeing"                               0.05s  
+  ✓ accepts with data set "both, agreeing"                               0.06s  
   ✓ rejects as malformed with data set "missing likes"                   0.05s  
-  ✓ rejects as malformed with data set "null"                            0.05s  
+  ✓ rejects as malformed with data set "null"                            0.04s  
   ✓ rejects as malformed with data set "negative"                        0.04s  
-  ✓ rejects as malformed with data set "numeric string"                  0.05s  
-  ✓ rejects as malformed with data set "float"                           0.06s  
-  ✓ rejects as malformed with data set "conflicting"                     0.04s  
-  ✓ rejects as malformed with data set "no revision"                     0.05s  
-  ✓ rejects as malformed with data set "empty body"                      0.06s  
-  ✓ rejects as malformed with data set "html challenge"                  0.05s  
-  ✓ rejects as malformed with data set "truncated json"                  0.05s  
+  ✓ rejects as malformed with data set "numeric string"                  0.04s  
+  ✓ rejects as malformed with data set "float"                           0.05s  
+  ✓ rejects as malformed with data set "conflicting"                     0.05s  
+  ✓ rejects as malformed with data set "no revision"                     0.04s  
+  ✓ rejects as malformed with data set "empty body"                      0.05s  
+  ✓ rejects as malformed with data set "html challenge"                  0.04s  
+  ✓ rejects as malformed with data set "truncated json"                  0.04s  
   ✓ maps the captured live response                                      0.05s  
-  ✓ rejects a live response for another profile                          0.04s  
+  ✓ rejects a live response for another profile                          0.06s  
 
    PASS  Tests\Feature\RefreshJobTest
-  ✓ each failure keeps data and is recorded with data set #0             0.06s  
+  ✓ each failure keeps data and is recorded with data set #0             0.11s  
   ✓ each failure keeps data and is recorded with data set "500 empty"    0.05s  
   ✓ each failure keeps data and is recorded with data set #1             0.05s  
+  ✓ each failure keeps data and is recorded with data set "403 block"    0.05s  
   ✓ each failure keeps data and is recorded with data set #2             0.06s  
-  ✓ each failure keeps data and is recorded with data set "malformed 20… 0.05s  
-  ✓ a timeout is transient                                               0.05s  
-  ✓ retries stop at the attempt limit                                    0.06s  
-  ✓ a cooling account makes no request while another account continues   0.06s  
+  ✓ each failure keeps data and is recorded with data set "malformed 20… 0.06s  
+  ✓ a timeout is transient                                               0.08s  
+  ✓ retries stop at the attempt limit                                    0.05s  
+  ✓ a job that waited in a backlog still runs                            0.06s  
+  ✓ retries stop after the window that starts at the first request       0.06s  
+  ✓ a permanent failure in a real worker is recorded                     0.06s  
+  ✓ a cooling account makes no request while another account continues   0.05s  
   ✓ retry after is honoured                                              0.05s  
   ✓ an account at its concurrency limit is deferred                      0.05s  
   ✓ running the same job again after its write changes nothing           0.06s  
-  ✓ a duplicate dispatch is not queued twice                             0.07s  
+  ✓ a duplicate dispatch is not queued twice                             0.05s  
   ✓ an older response arriving last is ignored                           0.05s  
-  ✓ without an upstream revision request order decides                   0.06s  
-  ✓ refresh cadence with data set "exactly 100000"                       0.08s  
+  ✓ without an upstream revision request order decides                   0.11s  
+  ✓ refresh cadence with data set "exactly 100000"                       0.05s  
   ✓ refresh cadence with data set #0                                     0.05s  
   ✓ refresh cadence with data set "zero"                                 0.05s  
-  ✓ the scheduler queues due live profiles once                          0.05s  
+  ✓ the scheduler queues due live profiles once                          0.06s  
 
-  Tests:    38 passed (87 assertions)
-  Duration: 4.81s
+  Tests:    42 passed (97 assertions)
+  Duration: 5.17s
 

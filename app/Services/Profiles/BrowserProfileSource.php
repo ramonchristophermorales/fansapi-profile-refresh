@@ -26,6 +26,8 @@ class BrowserProfileSource extends HttpProfileSource
 
         $attributes = [
             'upstream_id' => $this->count($json['id'] ?? null, 'id'),
+            // Everything the page received, so no field is lost if we did not map it.
+            'raw_profile' => json_encode($json),
         ];
 
         // Optional fields: an absent key keeps the stored value, an explicit null clears it.

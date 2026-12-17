@@ -1,18 +1,18 @@
 $ bash tools/crash-test.sh
-[02:25:43] dispatched
-[02:25:43] profile: 120000 likes, revision 10
-[02:25:43] attempt rows: none
-[02:25:44] queue crash: reserved=0 pending=1
-[02:25:51] worker is stalled after its profile write:
-[02:25:51] profile: 121000 likes, revision 11
-[02:25:51] attempt rows: none
-[02:25:51] queue crash: reserved=1 pending=0
-[02:25:52] worker killed with SIGKILL
-[02:25:56] profile: 121000 likes, revision 11
-[02:25:56] attempt rows: none
-[02:25:57] queue crash: reserved=1 pending=0
-[02:25:57] waiting for retry_after (90s) so Redis hands the job out again
-[02:27:29] a new worker processed the redelivery
-[02:27:30] profile: 121000 likes, revision 11
-[02:27:30] attempt rows: unchanged (queue attempt 2)
-[02:27:30] queue crash: reserved=0 pending=0
+[02:37:07] dispatched
+[02:37:08] profile: 120000 likes, revision 10
+[02:37:08] attempt rows: none
+[02:37:09] queue crash: reserved=0 pending=1
+[02:37:16] worker is stalled after its profile write:
+[02:37:16] profile: 121000 likes, revision 11
+[02:37:16] attempt rows: none
+[02:37:17] queue crash: reserved=1 pending=0
+[02:37:17] worker killed with SIGKILL
+[02:37:21] profile: 121000 likes, revision 11
+[02:37:21] attempt rows: none
+[02:37:22] queue crash: reserved=1 pending=0
+[02:37:22] waiting for retry_after (90s) so Redis hands the job out again
+[02:38:55] a new worker processed the redelivery
+[02:38:55] profile: 121000 likes, revision 11
+[02:38:55] attempt rows: unchanged (queue attempt 2)
+[02:38:56] queue crash: reserved=0 pending=0

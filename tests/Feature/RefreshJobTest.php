@@ -41,6 +41,7 @@ class RefreshJobTest extends TestCase
             '429' => [429, '{}', 'rate_limited', true],
             '500 empty' => [500, '', 'transient', true],
             '503' => [503, 'busy', 'transient', true],
+            '403 block' => [403, '{}', 'rate_limited', true],
             '404' => [404, '{}', 'permanent', false],
             'malformed 200' => [200, '{"revision":11}', 'malformed', false],
         ];
@@ -85,6 +86,41 @@ class RefreshJobTest extends TestCase
         }
         $this->runJob($job->withFakeQueueInteractions())->assertFailed();
         Http::assertSentCount(3);
+    }
+
+    public function test_a_job_that_waited_in_a_backlog_still_runs(): void
+    {
+        $profile = $this->stored();
+        Http::fake(['*' => Http::response($this->fixture('new-format.json'))]);
+        RefreshProfile::dispatch($profile->id, $profile->account_id, $profile->username)->onQueue('refresh');
+
+        $this->travel(20)->minutes();
+        $this->artisan('queue:work', ['connection' => 'redis', '--queue' => 'refresh', '--once' => true]);
+
+        $this->assertSame(121000, $profile->refresh()->likes);
+    }
+
+    public function test_retries_stop_after_the_window_that_starts_at_the_first_request(): void
+    {
+        $profile = $this->stored();
+        Http::fake(['*' => Http::response('', 500)]);
+        $job = new RefreshProfile($profile->id, $profile->account_id, $profile->username);
+
+        $this->runJob($job->withFakeQueueInteractions())->assertReleased();
+        DB::table('refresh_attempts')->update(['created_at' => now()->subMinutes(11)]);
+        $this->runJob($job->withFakeQueueInteractions())->assertFailed();
+    }
+
+    public function test_a_permanent_failure_in_a_real_worker_is_recorded(): void
+    {
+        $profile = $this->stored();
+        Http::fake(['*' => Http::response('{}', 404)]);
+        RefreshProfile::dispatch($profile->id, $profile->account_id, $profile->username)->onQueue('refresh');
+
+        $this->artisan('queue:work', ['connection' => 'redis', '--queue' => 'refresh', '--once' => true]);
+
+        $this->assertSame('permanent', $profile->refresh()->last_failure_kind);
+        $this->assertDatabaseCount('failed_jobs', 1);
     }
 
     public function test_a_cooling_account_makes_no_request_while_another_account_continues(): void
