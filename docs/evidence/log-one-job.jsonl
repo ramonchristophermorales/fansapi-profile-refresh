@@ -1,0 +1,5 @@
+{"time":"18:22:53.048","event":"refresh_deferred","account_id":2,"profile_id":307,"username":"busy-005-flaky","job_id":"a10792ad","attempt":2,"reason":"account_cooling_down","next_delay_s":2}
+{"time":"18:22:55.030","event":"refresh_deferred","account_id":2,"profile_id":307,"username":"busy-005-flaky","job_id":"a10792ad","attempt":3,"reason":"account_cooling_down","next_delay_s":4}
+{"time":"18:22:59.199","event":"refresh_deferred","account_id":2,"profile_id":307,"username":"busy-005-flaky","job_id":"a10792ad","attempt":4,"reason":"account_cooling_down","next_delay_s":1}
+{"time":"18:23:00.252","event":"refresh_retry","account_id":2,"profile_id":307,"username":"busy-005-flaky","job_id":"a10792ad","attempt":5,"outcome":"transient","http_status":500,"next_delay_s":1}
+{"time":"18:23:02.366","event":"refresh_done","account_id":2,"profile_id":307,"username":"busy-005-flaky","job_id":"a10792ad","attempt":7,"outcome":"updated","http_status":200}

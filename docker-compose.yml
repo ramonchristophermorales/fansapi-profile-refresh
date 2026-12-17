@@ -31,6 +31,10 @@ services:
   horizon:
     <<: *php
     command: php artisan horizon
+    environment:
+      # Small delays so the local workload finishes quickly. App defaults are 5s / 120s.
+      REFRESH_BACKOFF_BASE: 1
+      REFRESH_BACKOFF_CAP: 4
     stop_grace_period: 60s
 
   scheduler:

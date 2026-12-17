@@ -19,8 +19,8 @@ return [
     'backoff_base' => (float) env('REFRESH_BACKOFF_BASE', 5),
     'backoff_cap' => (float) env('REFRESH_BACKOFF_CAP', 120),
 
-    // In-flight fetches allowed per account, so one account cannot hold every worker.
-    'account_concurrency' => (int) env('REFRESH_ACCOUNT_CONCURRENCY', 2),
+    // In-flight fetches per account. One less than the 4 refresh workers, so one stays free.
+    'account_concurrency' => (int) env('REFRESH_ACCOUNT_CONCURRENCY', 3),
 
     // How long the scheduler leaves a profile alone after a job gives up.
     'failure_retry_after' => (int) env('REFRESH_FAILURE_RETRY_AFTER', 900),

@@ -15,6 +15,7 @@
         <env name="QUEUE_CONNECTION" value="redis" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="SCOUT_DRIVER" value="database" force="true"/>
+        <env name="REFRESH_LOG_DRIVER" value="monolog" force="true"/>
         <env name="LOG_CHANNEL" value="null" force="true"/>
     </php>
 </phpunit>

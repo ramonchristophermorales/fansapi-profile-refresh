@@ -23,14 +23,14 @@ return new class extends Migration
 
             // Profile data: only ever written from a validated response.
             $table->unsignedBigInteger('upstream_id')->nullable();
-            $table->string('name')->nullable();
+            $table->text('name')->nullable();
             $table->text('about')->nullable();
             $table->text('avatar_url')->nullable();
             $table->text('header_url')->nullable();
             $table->boolean('is_verified')->nullable();
             $table->timestampTz('join_date')->nullable();
-            $table->string('location')->nullable();
-            $table->string('website')->nullable();
+            $table->text('location')->nullable();
+            $table->text('website')->nullable();
             $table->decimal('subscribe_price', 8, 2)->nullable();
             $table->unsignedInteger('posts_count')->nullable();
             $table->unsignedInteger('photos_count')->nullable();

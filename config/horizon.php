@@ -203,6 +203,8 @@ return [
             'connection' => 'redis',
             'queue' => ['refresh'],
             'balance' => false,
+            // Delayed retries become due while the queue is empty; do not oversleep them.
+            'sleep' => 0.2,
             'minProcesses' => 4,
             'maxProcesses' => 4,
             'memory' => 128,
@@ -214,6 +216,8 @@ return [
             'connection' => 'redis',
             'queue' => ['live'],
             'balance' => false,
+            // Delayed retries become due while the queue is empty; do not oversleep them.
+            'sleep' => 0.2,
             'minProcesses' => 1,
             'maxProcesses' => 1,
             'memory' => 128,

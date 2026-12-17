@@ -11,6 +11,7 @@ $redis->connect(getenv('REDIS_HOST') ?: 'redis', 6379);
 
 if (! preg_match('#^/profiles/([a-z0-9_.-]+)$#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), $match)) {
     http_response_code(404);
+
     return;
 }
 

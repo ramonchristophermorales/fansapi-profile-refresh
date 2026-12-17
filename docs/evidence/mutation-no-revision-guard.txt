@@ -1,0 +1,12 @@
+   FAIL  Tests\Feature\ConcurrentWriteTest
+  ⨯ parallel writers never move a profile backwards                      0.74s  
+   FAIL  Tests\Feature\RefreshJobTest
+  ⨯ an older response arriving last is ignored                           0.15s  
+  ⨯ without an upstream revision request order decides                   0.06s  
+   FAILED  Tests\Feature\ConcurrentWriteTest > parallel writers never move a…   
+Failed asserting that two arrays are identical.
+   FAILED  Tests\Feature\RefreshJobTest > an older response arriving last is…   
+  Failed asserting that two strings are identical.
+   FAILED  Tests\Feature\RefreshJobTest > without an upstream revision reque…   
+  Failed asserting that two arrays are identical.
+  Tests:    3 failed (4 assertions)

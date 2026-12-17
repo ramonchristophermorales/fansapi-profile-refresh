@@ -1,0 +1,132 @@
+# Profile refresh service
+
+Laravel 13, Horizon, Scout (database engine), Redis, PostgreSQL, and a small Playwright service.
+
+## Setup
+Needs Docker only.
+
+```bash
+docker compose up -d --build          # first run installs dependencies and creates .env
+docker compose logs -f setup          # wait until it finishes
+docker compose exec app php artisan migrate --force
+
+docker compose exec app php artisan profile:fetch madison420ivy          # fetch now
+docker compose exec app php artisan profile:fetch madison420ivy --queue  # through Horizon
+docker compose exec app php artisan test
+docker compose exec app php artisan workload:incident                    # wipes sim data, queues and locks
+bash tools/crash-test.sh                                                 # about 2 minutes
+```
+Search page: http://127.0.0.1:8080/?q=madison. Logs: `storage/logs/refresh.log`, one JSON object per line.
+
+## How live retrieval works
+The `browser` service opens the public page as a logged-out visitor and captures the profile JSON that the page itself requests. It then closes the page. Images, media, fonts, post feeds and view/visit tracking are blocked. There is no login, request signing, CAPTCHA solving or proxy rotation. A challenge page is treated as a rate limit, never as data.
+
+PHP workers only make an HTTP call, so their memory stays small. One browser loads one page at a time.
+
+Measured here: about 2 s per fetch, 36.5 MB PHP peak, 284 MB browser container peak (`docs/evidence/live-first-capture.txt`). Stored: likes 617,348, which the page shows as 617.3K.
+
+**Caveat:** automated access may breach OnlyFans' terms, and the page can change at any time. For production I would use a licensed data provider behind the same `ProfileSource` interface.
+
+## The incident
+| Symptom | Cause in the reproduction |
+|---|---|
+| Stale or empty data | `likes` moved under `profile`; the handler defaulted to 0. It also stored 429 and empty 500 responses as 0 |
+| "Completed" jobs | Every response was marked successful, so the queue looked healthy |
+| One account delays others | One FIFO queue, no per-account limit: the burst is served first |
+| No deployment | The upstream changed, not the application |
+| Oldest job age grows | Not reproduced by the brief's broken handler, which never retries. With real slow or failing calls, a burst occupies all workers |
+
+Reproduction before the fix: `docs/evidence/before-tests.txt` (3 failures), commit "Reproduce the incident".
+
+## The fix
+- **Validation:** only a typed `ProfileSnapshot` can be written. `likes` must be a non-negative integer, at top level or in `profile`. Disagreeing values are rejected.
+- **Atomic write:** `ProfileWriter` compares the revision inside the `UPDATE`. Older is `stale`, equal is `unchanged`.
+- **Live ordering:** the live JSON has no revision, so a per-profile sequence is allocated before each request.
+- **State:** `last_attempted_at`, `last_succeeded_at` and failure fields are separate. `refresh_attempts` has one row per HTTP attempt.
+- **Cadence:** above 100,000 likes 24 h, otherwise 72 h. A unique job per profile avoids re-queuing pending work.
+
+| Failure | Handling |
+|---|---|
+| 429 or bot challenge | Account-wide cooldown, randomised and exponential; `Retry-After` honoured |
+| Timeout, connection error, 5xx | Exponential backoff with jitter |
+| Malformed 200 | Fail at once, try again after 15 min via the scheduler |
+| Other 4xx | Fail at once, wait 72 h |
+
+A job stops after 6 HTTP attempts or 10 minutes. Timeouts are explained in `docs/evidence/timeouts.md`.
+
+**Isolation:** a cooling account's jobs are released without an HTTP call, and one account may have at most 3 requests in flight on 4 workers.
+
+## Results
+Simulator latency 200 ms, 4 workers, busy account gets 429 for 8 s, every tenth profile gets one empty 500, backoff base 1 s, cap 4 s. Each profile starts at 120,000 / revision 10; the correct result is 121,000 / 11. "Oldest wait" is from dispatch until the job leaves the queue for good, including delays.
+
+**40 busy + 10 healthy**
+
+| | reported ok | correct | attempts per correct | oldest wait, busy | oldest wait, healthy |
+|---|---|---|---|---|---|
+| Before | 50 | 0 | undefined | 2.4 s | 3.0 s |
+| After | 50 | 50 | 1.28 | 21.2 s | 3.3 s |
+
+**200 busy + 10 healthy**
+
+| | reported ok | correct | attempts per correct | oldest wait, busy | oldest wait, healthy |
+|---|---|---|---|---|---|
+| Before | 210 | 0 | undefined | 10.8 s | 11.2 s |
+| After | 210 | 210 | 1.15 | 59.8 s | 4.0 s |
+
+The broken handler is fast because it accepts failures as data. The point of the second table is that the healthy account's wait no longer grows with the other account's burst. These are single runs with random jitter. Raw output: `docs/evidence/`.
+
+**Tests:** 38 pass (`after-tests.txt`), including parallel processes writing one row. Removing the revision guard makes 3 fail (`mutation-no-revision-guard.txt`).
+
+## Worker crash
+- The automated test runs the same job twice. It shows the write is idempotent. It does not involve a dead process or Redis redelivery.
+- `tools/crash-test.sh` sends `SIGKILL` to a real worker after the data commit and before the acknowledgement. Redis redelivered after `retry_after`; the result was `unchanged` (`crash-test.txt`).
+- Neither covers a host or Redis failure, a kill at other points, or a timeout-triggered kill. If Redis loses its data, queued jobs are lost and the scheduler must recreate them.
+
+## Production plan
+**First 15 minutes**
+1. Stop the damage: `php artisan horizon:pause`. Stale data is better than zeroed data.
+2. Measure: count profiles with `likes = 0` or a recent sharp drop; check failure kinds, queue depth, oldest job age and per-account volume.
+3. Capture a raw upstream response and compare it with the expected format.
+4. Snapshot the database before repairing anything.
+
+**Rollout**
+1. Replay captured responses through the tests.
+2. Clear the refresh queue. Jobs queued by the old class do not have the new properties; the scheduler recreates them.
+3. Deploy, then canary with one account and one worker. Then raise workers.
+4. Repair damaged rows. Restore values from a backup where possible, then for affected rows set `revision` and `revision_source` to NULL and `next_refresh_at` to now. Without this, a row zeroed *with* the current revision is treated as confirmed and stays at 0.
+
+**Roll back** if malformed or gave-up rates rise above the pre-incident level, likes drop sharply across many profiles, or healthy accounts' oldest wait grows. Pause workers first: never roll back to the handler that writes zeros while it is consuming jobs.
+
+**Verify recovery:** stored values match spot-checked pages, `last_succeeded_at` advances, attempts per success returns near 1, oldest job age falls, and no `revision_conflict` log entries appear.
+
+## Scaling to 50 million jobs a day
+579 jobs/s on average. This says nothing about the peak, and nothing here has been load-tested at that scale.
+
+**Likely bottleneck: live retrieval.** At about 2 s per page load, 579/s means about 1,160 pages in flight, if the upstream allowed it at all. One browser here does about 0.5 fetches/s. Rate limiting or blocking would arrive long before that.
+
+**Measure next**
+- Peak arrivals per second and per account, and the largest accounts' share.
+- Job and fetch duration (p50/p95/p99) and concurrent work.
+- Retry amplification: HTTP attempts and queue releases per success.
+- PostgreSQL write rate, locks, connections and `refresh_attempts` growth.
+- Redis memory, operations per second and delayed-set size.
+- Upstream limits: 429 rate by concurrency and by source address.
+
+**First change:** replace page loads with a licensed API behind `ProfileSource`.
+
+**Second ceiling, already visible:** over-limit jobs are released for 1 s and retried. A backlogged account gets about 3 fetches/s here, and the 40-job run logged several deferrals per success. This would need per-account queues or a token-bucket dispatcher that only queues what may run. Also partition or expire `refresh_attempts` (over 50 million rows a day).
+
+## Remaining limits
+- One profile was fetched live, a handful of times, from one machine. Behaviour under volume or blocking is unknown.
+- Challenge detection has not been triggered by a real challenge.
+- The concurrency cap leaves a worker free against one bad account, not against several at once.
+- A malformed live response is not saved for inspection.
+- The browser service has no queue of its own beyond 5 waiting requests.
+- The "gave up" path after the 10-minute window has no dedicated test.
+- Local development setup only: `artisan serve`, no authentication, a throwaway database password.
+
+## Time spent
+TODO_TIME
+
+## Priorities
+Live retrieval first, then reproduction, data safety, and queue behaviour. UI and search are deliberately minimal.

@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -51,6 +52,17 @@ return [
     */
 
     'channels' => [
+
+        // One JSON object per line: account, profile, job, attempt, outcome.
+        'refresh' => [
+            'driver' => env('REFRESH_LOG_DRIVER', 'single'),
+            'path' => storage_path('logs/refresh.log'),
+            // Several workers append at once; without a lock, lines interleave.
+            'locking' => true,
+            'level' => env('REFRESH_LOG_LEVEL', 'info'),
+            'formatter' => JsonFormatter::class,
+            'handler' => NullHandler::class,
+        ],
 
         'stack' => [
             'driver' => 'stack',
