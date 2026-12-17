@@ -1,0 +1,81 @@
+name: fansapi-task
+
+x-php: &php
+  build: ./docker
+  image: fansapi-task-php
+  volumes:
+    - .:/app
+    - vendor:/app/vendor
+  depends_on:
+    setup:
+      condition: service_completed_successfully
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  setup:
+    build: ./docker
+    image: fansapi-task-php
+    volumes:
+      - .:/app
+      - vendor:/app/vendor
+    command: sh -c 'composer install --no-interaction --no-progress && [ -f .env ] || cp .env.example .env; grep -q "^APP_KEY=base64" .env || php artisan key:generate'
+
+  app:
+    <<: *php
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports: ["127.0.0.1:8080:8000"]
+
+  horizon:
+    <<: *php
+    command: php artisan horizon
+    stop_grace_period: 60s
+
+  scheduler:
+    <<: *php
+    command: php artisan schedule:work
+
+  simulator:
+    <<: *php
+    command: php -S 0.0.0.0:8000 simulator/router.php
+    environment:
+      PHP_CLI_SERVER_WORKERS: 16
+      SIM_LATENCY_MS: 200
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: fansapi
+      POSTGRES_USER: fansapi
+      POSTGRES_PASSWORD: local-only-password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fansapi", "-d", "fansapi"]
+      interval: 3s
+      retries: 20
+
+  browser:
+    build: ./browser
+    init: true
+    mem_limit: 1g
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  vendor:
+  pgdata:

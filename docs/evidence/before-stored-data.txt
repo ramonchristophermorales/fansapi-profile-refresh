@@ -1,0 +1,7 @@
+ account | likes | revision | count 
+---------+-------+----------+-------
+ busy    |     0 |          |    40
+ calm    |     0 |       11 |     9
+ calm    |     0 |          |     1
+(3 rows)
+
